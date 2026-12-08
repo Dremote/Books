@@ -1,0 +1,136 @@
+&i2c3 {
+    sgm41548: sgm41548_typec@60{
+        status = "okay";
+        compatible = "sgm,sgm41548_typec";
+        reg = <0x60>;
+
+        /* For mtk tcpc 2.0.31, dts description must be in devce node */
+        sgm-tcpc,name = "type_c_port0"; /* tcpc_device's name */
+        /* 1: SNK Only, 2: SRC Only, 3: DRP, 4: Try.SRC, 5: Try.SNK */
+        sgm-tcpc,role_def = <5>; 
+        /* 0: Default, 1: 1.5, 2: 3.0 */
+        sgm-tcpc,rp_level = <0>;
+        /* 0: Never, 1: Always, 2: EMarkOnly, 3: StartOnly */
+        sgm-tcpc,vconn_supply  = <0>;
+        sgmpd,intr_gpio = <&gpio1 RK_PD0 IRQ_TYPE_EDGE_FALLING>;
+        sgmpd,intr_gpio_num = <RK_PD0>;
+        pd-data {
+            pd,vid = <0x377e>;
+            pd,pid = <0x0548>;
+            /**
+             * SCEDB: 25-byte
+             * byte1,byte0 - VID
+             * byte3,byte2 - PID
+             * byte21 - 00000 1(Bat) 00(External Power)
+             * byte22 - Bat slots(hot,fixed)
+             * byte23 - SPR PDP(W)
+             */
+            pd,source-cap-ext = [7e 37 48 05 00 00 00 00
+                                 00 00 00 00 00 00 00 00
+                                 00 00 00 00 00 04 01 06
+                                 00];
+            /**
+             * SKEDB: 24-byte
+             * byte1,byte0 - VID
+             * byte3,byte2 - PID
+             * byte16 - Bat slots(hot,fixed)
+             * byte17 - Sink Mode
+             * byte18 - SPR Min PDP(W)
+             * byte19 - SPR Op PDP(W)
+             * byte20 - SPR Max PDP(W)
+             */
+            pd,sink-cap-ext = [7e 37 48 05 00 00 00 00
+                               00 00 00 00 00 00 00 00
+                               01 0a 05 05 05 00 00 00];
+            pd,mfrs = "SGMicroTCPC";
+            pd,revision = <0x32110000>; // 3.2.1.1
+            /**
+             * VSAFE5V = 0, MAX_POWER = 1, CUSTOM = 2,
+             * MAX_POWER_LV = 0x21, MAX_POWER_LVIC = 0x31
+             * MAX_POWER_HV = 0x41, MAX_POWER_HVIC = 0x51
+             */
+            pd,charging_policy= <0x31>;
+            /**
+             * Fixed 5V, 500 mA  <0x00019032>
+             * Fixed 5V, 1A      <0x00019064>
+             * Fixed 5V, 1.2A    <0x00019078>
+             * Fixed 5V, 2A      <0x000190c8>
+             * Fixed 5V, 3A      <0x0001912c>
+             * Fixed 9V, 500 mA  <0x0002d032>
+             * Fixed 9V, 1A      <0x0002d064>
+             * Fixed 9V, 2A      <0x0002d0c8>
+             * Fixed 9V, 3A      <0x0002d12c>
+             * Variable 5-9V, 1A <0x8642d064>
+             * Variable 5-9V, 2A <0x8642d0c8>
+             * Variable 5-9V, 3A <0x8642d12c>
+             * PPS 3V~5.9V, 3A   <0xC0761E3C>
+             * PPS 5V~11V, 3A    <0xC0DC323C>
+             */
+            pd,source-pdo-size = <1>;
+            pd,source-pdo-data = <0x00019078>;
+            pd,sink-pdo-size = <3>;
+            pd,sink-pdo-data = <0x000190c8 0x0002d0c8 0xc0dc323c>;
+            /**
+             * No DP, host + device
+             * pd,id-vdo-size = <6>; // with USB (DFP VDO + UFP VDO)
+             * ID Header VDO - 00 010(USBD) 0(Modal) 010(USBH) 10(Recep) 00000 + 16-bit(VID)
+             *    with USB   <0x1140377e>
+             *    no USB     <0x0040377e>
+             * Cert Stat VDO - 0x0(XID)
+             * Product VDO   - 0x0548(PID)0000
+             * UFP VDO       - 0110 0001(USB2) 0000 0000 00000 000(VCONN) 00 000(Alt) 000(USB2)
+             *    USB2       <0x61000000>
+             *    USB2 + DP  <0x61000020>
+             * Pad
+             * DFP VDO       - 0100 0001(USB2) 0000 0000 0000 0000 000 00000(Port Number)
+             *    USB2       <0x41000000>
+             */
+            pd,id-vdo-size = <6>;
+            pd,id-vdo-data = <0x1140377e 0x0 0x05480000
+                              0x61000000 0x0 0x41000000>;
+            bat,nr = <1>;
+            pd,country_nr = <0>;
+            bat-info0 {
+                bat,vid = <0x377e>;
+                bat,pid = <0x0548>;
+                bat,mfrs = "bat0";
+                bat,design_cap = <3000>; // 0.1WH
+            };
+            country0 {
+                pd,country_code = <0x5457>;
+                pd,country_len = <2>; /* max len = 26 */
+                pd,country_data = <0xff 0xff>;
+            };
+        };
+        dpm_caps {
+            local_dr_power;     // Dual Role Power
+            local_dr_data;      // Dual Role Data
+//            local_ext_power;    // Unconstrained Power
+            local_usb_comm;     // USB Communication
+//            local_usb_suspend;  // Need USB Suspend
+            local_high_cap;     // Need more than vSafe5V
+//            local_give_back;    // Deprecated
+//            local_no_suspend;   // RDO Set No USB Suspend
+//            local_vconn_supply; // No use
+
+//            attempt_enter_dp_mode; // attemp_enter_dp_mode
+            attempt_discover_cable; // attemp_discover_cable
+//            attemp_discover_cable_dfp;
+            attempt_discover_id; // attemp_discover_id
+//            attempt_discover_id_dfp;
+            attempt_discover_svids; // attemp_discover_svid
+
+            /* 0: disable, 1: prefer_snk, 2: prefer_src */
+            pr_check = <0>;
+//            pr_reject_as_source;
+//            pr_reject_as_sink;
+//            pr_check_gp_source;
+//            pr_check_gp_sink;
+
+            /* 0: disable, 1: prefer_ufp, 2: prefer_dfp */
+            dr_check = <0>;
+//            dr_reject_as_dfp;
+//            dr_reject_as_ufp;
+        };
+    };
+}
